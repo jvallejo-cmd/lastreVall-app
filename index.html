@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lastre</title>
+  <meta name="description" content="Tu cuaderno de entrenamiento con lastre y comida.">
+  <meta name="theme-color" content="#2456D6">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Lastre">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+</head>
+<body>
+  <!-- Pantalla de acceso -->
+  <div class="wrap" id="auth" hidden>
+    <header>
+      <p class="label">Entreno con lastre · comida · 8 a 16</p>
+      <h1>Lastre</h1>
+    </header>
+    <section class="card" aria-labelledby="auth-h">
+      <h2 id="auth-h">Entra en tu cuenta</h2>
+      <div class="field" style="width:auto"><label for="a-email">Email</label><input type="text" id="a-email" inputmode="email" autocomplete="email"></div>
+      <div class="field" style="width:auto"><label for="a-pass">Contraseña</label><input type="password" id="a-pass" autocomplete="current-password"></div>
+      <div class="actions-row">
+        <button class="btn-ghost" id="a-signup" type="button">Crear cuenta</button>
+        <button class="btn" id="a-login" type="button">Entrar</button>
+      </div>
+      <p class="status" id="a-status" role="status"></p>
+    </section>
+  </div>
+
+  <!-- Cargando -->
+  <div class="wrap" id="loading"><p class="label">Cargando…</p></div>
+
+  <!-- App -->
+  <div id="app" hidden>
+<div class="wrap">
+  <header>
+    <p class="label">Lastre · 8 a 16 · Fase 1</p>
+    <h1>Plan de recomposición</h1>
+  </header>
+
+  <nav aria-label="Secciones">
+    <a href="#hoy" id="tab-hoy">Hoy</a>
+    <a href="#chat" id="tab-chat">Chat</a>
+    <a href="#ruta" id="tab-ruta">Ruta</a>
+    <a href="#equipo" id="tab-equipo">Equipo</a>
+    <a href="#cocina" id="tab-cocina">Cocina</a>
+    <a href="#yo" id="tab-yo">Yo</a>
+  </nav>
+
+  <!-- HOY -->
+  <div class="view" id="v-hoy">
+    <section aria-labelledby="week-h">
+      <div class="week-head">
+        <p class="label" id="week-h">Esta semana</p>
+        <p class="label num" id="count"></p>
+      </div>
+      <div class="week" id="week"></div>
+    </section>
+
+    <section class="card" aria-labelledby="day-h">
+      <div>
+        <p class="label" id="day-date"></p>
+        <h2 id="day-h"></h2>
+      </div>
+      <p class="focus muted" id="day-focus"></p>
+      <div class="ex-list" id="ex-list"></div>
+      <div class="timer" id="timer">
+        <p class="label">Descanso entre series</p>
+        <div class="timer-row"><span class="t-num num" id="t-num" aria-live="polite">0:00</span><div class="chips" id="t-btns"></div></div>
+      </div>
+      <div class="progress" style="border-top:1px solid var(--line);padding-top:14px">
+        <p class="label">Comida de hoy</p>
+        <label class="check" style="padding:0"><input type="checkbox" id="f-c1"> 4 tomas con proteína (unos 40 g cada una)</label>
+        <label class="check" style="padding:0"><input type="checkbox" id="f-c2"> Verdura en la comida y en la cena</label>
+        <label class="check" style="padding:0"><input type="checkbox" id="f-c3"> Nada de picoteo fuera de las 4 tomas</label>
+      </div>
+      <div class="bottom">
+        <label class="check"><input type="checkbox" id="f-hecho"> Hecho</label>
+        <div class="field"><label for="f-peso">Peso (kg)</label><input type="number" id="f-peso" step="0.1" inputmode="decimal" placeholder="—"></div>
+        <button class="btn" id="save" type="button">Guardar</button>
+      </div>
+      <p class="status" id="status" role="status"></p>
+    </section>
+
+    <section class="card" id="cont-hoy" hidden aria-labelledby="cont-h">
+      <div><p class="label">Contenido de hoy</p><h3 id="cont-h"></h3></div>
+      <p class="msg" id="cont-txt"></p>
+    </section>
+
+    <section aria-labelledby="menu-h" style="display:flex;flex-direction:column;gap:6px">
+      <div class="week-head"><p class="label" id="menu-h">Menú del día</p><p class="label" id="menu-src"></p></div>
+      <div class="team" id="menu-hoy"></div>
+    </section>
+
+    <section aria-labelledby="plan-h" style="display:flex;flex-direction:column;gap:10px">
+      <p class="label" id="plan-h">Semana tipo</p>
+      <div class="plan" id="plan"></div>
+      <p class="note">Cuando completes la parte alta del rango en todas las series, sube carga: 1,25-2,5 kg en el cinturón de lastre y 2,5 kg en barra. Apunta el lastre así: +20 × 5. RIR son las repeticiones que te dejas en reserva. Cada 5ª semana, haz la mitad de las series.</p>
+    </section>
+  </div>
+
+  <!-- CHAT -->
+  <div class="view" id="v-chat" hidden>
+    <section class="card" aria-labelledby="chat-h">
+      <div>
+        <p class="label">Asistente</p>
+        <h2 id="chat-h">Pide lo que quieras</h2>
+      </div>
+      <p class="focus muted">Cambia comidas, recetas, ejercicios, tu ficha o tus tareas hablando. Ve tus registros y tu plan. Antes de borrar o sustituir algo grande te pide confirmación.</p>
+      <div class="chips" id="chat-sug"></div>
+      <div class="chat" id="chat-log" aria-live="polite"></div>
+      <textarea id="chat-in" rows="2" placeholder="Escribe o pulsa Hablar. Por ejemplo: cámbiame la cena de hoy por algo con boniato"></textarea>
+      <p class="note" id="chat-partial" aria-live="polite"></p>
+      <div class="actions-row">
+        <button class="btn-ghost" id="chat-new" type="button">Nueva conversación</button>
+        <button class="btn-ghost" id="chat-stop" type="button" hidden>Parar</button>
+        <button class="btn-ghost mic" id="chat-mic" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-3.07A7 7 0 0 0 19 11h-2z"/></svg><span id="chat-mic-txt">Hablar</span></button>
+        <button class="btn" id="chat-send" type="button">Enviar</button>
+      </div>
+      <label class="check" id="chat-voz-wrap" hidden style="padding:0;font-weight:500;font-size:.88rem"><input type="checkbox" id="chat-voz"> Leer las respuestas en voz alta</label>
+      <p class="status" id="chat-status" role="status"></p>
+    </section>
+  </div>
+
+  <!-- RUTA -->
+  <div class="view" id="v-ruta" hidden>
+    <section class="card" aria-labelledby="now-h">
+      <div>
+        <p class="label" id="now-label"></p>
+        <h2 id="now-h"></h2>
+      </div>
+      <p class="focus muted" id="now-obj"></p>
+      <div class="progress"><div class="bar"><div id="now-bar" style="width:0%"></div></div><p class="label num" id="now-count"></p></div>
+      <div class="tasks" id="now-tasks"></div>
+      <div>
+        <p class="label" style="margin-bottom:8px">Métricas del domingo</p>
+        <div class="metrics">
+          <div class="field"><label for="m-pub">Publicaciones</label><input type="number" id="m-pub" min="0" inputmode="numeric" placeholder="—"></div>
+          <div class="field"><label for="m-seg">Seguidores</label><input type="number" id="m-seg" min="0" inputmode="numeric" placeholder="—"></div>
+          <div class="field"><label for="m-int">Interesados</label><input type="number" id="m-int" min="0" inputmode="numeric" placeholder="—"></div>
+        </div>
+      </div>
+      <div class="bottom" style="border:0;padding:0"><p class="status" id="m-status" role="status" style="flex:1"></p><button class="btn" id="m-save" type="button">Guardar métricas</button></div>
+    </section>
+
+    <section aria-labelledby="ruta-h" style="display:flex;flex-direction:column;gap:10px">
+      <p class="label" id="ruta-h">Las 12 semanas</p>
+      <div class="plan" id="ruta"></div>
+      <p class="note">Habla siempre de lo que haces tú. En Navarra «entrenador personal» y «preparador físico» están reservados a titulados, así que nada de «te entreno» ni planes a medida.</p>
+    </section>
+  </div>
+
+  <!-- COCINA -->
+  <div class="view" id="v-cocina" hidden>
+    <section class="card" aria-labelledby="coc-h">
+      <div>
+        <p class="label">Sin frutos secos · unas 2.250 kcal y 175 g de proteína al día</p>
+        <h2 id="coc-h">Tu recetario</h2>
+      </div>
+      <p class="focus muted">Se cocinan el mismo día, en 15 minutos y nunca más de 30. Recetas baratas, de 3 o 4 ingredientes y máximo 3 pasos: pollo, carne magra, huevo, patata, boniato, aguacate y legumbre de bote. Coge una receta de cada toma y tienes el día hecho. Los días de pierna o de fútbol, o si te quedas con hambre, añade una fruta y 30 g más de arroz, pasta o pan.</p>
+      <p class="note">Las calorías y la proteína son aproximadas, por ración. Pesos en crudo salvo que ponga cocido o escurrido.</p>
+    </section>
+    <section class="card" id="compra" hidden aria-labelledby="compra-h">
+      <div class="week-head"><h3 id="compra-h">Lista de la compra</h3><p class="label num" id="compra-count"></p></div>
+      <div class="tasks" id="compra-list"></div>
+    </section>
+    <div class="plan" id="recetas"></div>
+    <section class="card" aria-labelledby="batch-h">
+      <h3 id="batch-h">Trucos para cocinar en 15 minutos</h3>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+        <li>Patata y boniato al microondas: pinchados o en dados y tapados, 8-10 minutos. Te ahorras 30 minutos de horno.</li>
+        <li>Arroz en vasitos de microondas y legumbre de bote: listos en 2 minutos.</li>
+        <li>Verdura congelada (salteado o sofrito) directa a la sartén, sin cortar nada.</li>
+        <li>Cuando hagas pollo o lomo a la plancha, haz 100 g de más para el bocadillo del día siguiente.</li>
+        <li>Huevos: cuece 4 mientras cenas y tienes para dos días.</li>
+      </ul>
+      <h3>Lista de la compra base</h3>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+        <li><b>Carne:</b> pechuga de pollo en bandeja familiar, lomo de cerdo en filetes y carne picada de ternera 5 %.</li>
+        <li><b>Huevos y lácteos:</b> 2 docenas de huevos, claras en brick y queso fresco batido 0 % de marca blanca.</li>
+        <li><b>Despensa:</b> pan, arroz, avena, lentejas de bote, atún al natural, tomate triturado y aceite de oliva.</li>
+        <li><b>Fruta y verdura:</b> patatas y boniatos en malla, 3-4 aguacates, plátanos, tomates, lechuga, pimientos y cebollas.</li>
+        <li><b>Congelados:</b> verdura salteada y sofrito.</li>
+      </ul>
+      <p class="note">Para que salga barato: marca blanca, bandejas familiares de pollo, legumbre de bote, verdura congelada, y patata y boniato en malla.</p>
+    </section>
+  </div>
+
+  <!-- YO -->
+  <div class="view" id="v-yo" hidden>
+    <section class="card" aria-labelledby="prog-h">
+      <div><p class="label">Progreso</p><h2 id="prog-h">Cómo vas</h2></div>
+      <div class="chart" id="g-peso"></div>
+      <div class="chart" id="g-lastre"></div>
+      <div class="chart" id="g-const"></div>
+    </section>
+
+    <section class="card" aria-labelledby="yo-h">
+      <div>
+        <p class="label">Ficha inicial · semana 1</p>
+        <h2 id="yo-h">Tu punto de partida</h2>
+      </div>
+      <p class="focus muted">El equipo ajusta cargas, calorías y ejercicios a partir de estos datos. Rellénala durante la semana 1 y actualízala cada 4 semanas.</p>
+      <div class="progress">
+        <p class="label">Cuerpo</p>
+        <div class="metrics">
+          <div class="field"><label for="p-peso">Peso (kg)</label><input type="number" id="p-peso" step="0.1" inputmode="decimal"></div>
+          <div class="field"><label for="p-altura">Altura (cm)</label><input type="number" id="p-altura" inputmode="numeric"></div>
+          <div class="field"><label for="p-edad">Edad</label><input type="number" id="p-edad" inputmode="numeric"></div>
+          <div class="field"><label for="p-cintura">Cintura (cm)</label><input type="number" id="p-cintura" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label for="p-anos">Años entrenando</label><input type="number" id="p-anos" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label for="p-sueno">Sueño medio (h)</label><input type="number" id="p-sueno" step="0.25" inputmode="decimal"></div>
+        </div>
+        <p class="note num" id="p-calc"></p>
+      </div>
+      <div class="progress">
+        <p class="label">Tests de fuerza</p>
+        <div class="metrics">
+          <div class="field"><label for="p-dmax">Dominadas sin lastre (máx.)</label><input type="number" id="p-dmax" inputmode="numeric" placeholder="reps"></div>
+          <div class="field"><label for="p-d5">Dominadas lastradas 5RM</label><input type="number" id="p-d5" step="1.25" inputmode="decimal" placeholder="+kg"></div>
+          <div class="field"><label for="p-f5">Fondos lastrados 5RM</label><input type="number" id="p-f5" step="1.25" inputmode="decimal" placeholder="+kg"></div>
+          <div class="field"><label for="p-s5">Sentadilla 5RM</label><input type="number" id="p-s5" step="2.5" inputmode="decimal" placeholder="kg"></div>
+          <div class="field"><label for="p-tiempo">Minutos por sesión</label><input type="number" id="p-tiempo" inputmode="numeric"></div>
+          <div class="field"><label for="p-lastre">Lastre máximo que tienes</label><input type="number" id="p-lastre" inputmode="decimal" placeholder="kg"></div>
+        </div>
+      </div>
+      <div class="field" style="width:auto"><label for="p-inicio">Inicio de tu proyecto de 12 semanas (lunes)</label><input type="date" id="p-inicio"></div>
+      <div class="field" style="width:auto"><label for="p-lesiones">Lesiones o molestias</label><input type="text" id="p-lesiones" placeholder="Hombro, codo, rodilla… o «ninguna»"></div>
+      <div class="field" style="width:auto"><label for="p-falta">Máquinas que no hay en tu gimnasio</label><input type="text" id="p-falta" placeholder="Por ejemplo: no hay cinturón de lastre, no hay máquina de gemelo…"></div>
+      <div class="field" style="width:auto"><label for="p-comida">Cómo comes ahora</label><input type="text" id="p-comida" placeholder="Comidas al día, si cuentas proteína, alcohol el finde…"></div>
+      <div class="bottom" style="border:0;padding:0"><p class="status" id="p-status" role="status" style="flex:1"></p><button class="btn" id="p-save" type="button">Guardar ficha</button></div>
+    </section>
+    <section aria-labelledby="test-h" style="display:flex;flex-direction:column;gap:10px">
+      <p class="label" id="test-h">Cómo hacer la evaluación</p>
+      <div class="plan">
+        <details open><summary><span class="dn">Lunes</span><span class="sn">Medidas y sentadilla</span></summary><ul>
+          <li><span>En ayunas, tras ir al baño: peso y cintura a la altura del ombligo</span></li>
+          <li><span>Fotos de frente, perfil y espalda, con la misma luz</span></li>
+          <li><span>En el entreno: sube la sentadilla hasta tu máximo a 5 repeticiones limpias</span></li></ul></details>
+        <details><summary><span class="dn">Martes</span><span class="sn">Tests de lastre</span></summary><ul>
+          <li><span>Calienta y haz una serie de dominadas sin lastre al máximo</span></li>
+          <li><span>Descansa 5 min y sube el lastre hasta tu máximo a 5 repeticiones</span></li>
+          <li><span>Lo mismo con fondos lastrados</span></li>
+          <li><span>Rango completo: barbilla por encima de la barra y brazos estirados abajo</span></li></ul></details>
+        <details><summary><span class="dn">Lunes a miércoles</span><span class="sn">Peso en ayunas</span></summary><ul>
+          <li><span>Apúntalo en la pestaña Hoy. Cuenta la media, no un día suelto</span></li></ul></details>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="fot-h">
+      <div><p class="label">Cada 4 semanas</p><h3 id="fot-h">Fotos de progreso</h3></div>
+      <p class="note">Solo las ves tú. Misma luz, misma postura y en ayunas.</p>
+      <div class="fot-ctrl" id="fot-ctrl" hidden>
+        <label class="label" for="fot-tipo">Foto de</label>
+        <select id="fot-tipo"><option>Frente</option><option>Perfil</option><option>Espalda</option></select>
+        <input type="file" id="fot-file" accept="image/*">
+        <span class="status" id="fot-status" role="status"></span>
+      </div>
+      <div id="fot-grid" style="display:flex;flex-direction:column;gap:14px"></div>
+    </section>
+    <button class="btn-ghost" id="salir" type="button" style="align-self:center">Cerrar sesión</button>
+  </div>
+
+  <!-- EQUIPO -->
+  <div class="view" id="v-equipo" hidden>
+    <section aria-labelledby="team-h" style="display:flex;flex-direction:column;gap:10px">
+      <p class="label" id="team-h">Tu departamento</p>
+      <div class="team">
+        <div class="member"><b>Jefe de proyecto</b><span class="when">L-S · 6:30</span><p>Cada mañana: tu sesión del día y la tarea de contenido que toca. Los lunes, además, el plan de la semana.</p></div>
+        <div class="member"><b>Analista de rendimiento</b><span class="when">Lun · 6:30</span><p>Revisa la semana anterior: constancia, marcas con lastre, peso y las cargas que tocan esta semana.</p></div>
+        <div class="member"><b>Productor de contenido</b><span class="when">Lun · 6:30</span><p>Escribe los guiones de la semana a partir de tus entrenos reales. Salen en Hoy.</p></div>
+        <div class="member"><b>Planificador de comidas</b><span class="when">Sáb · 6:30</span><p>Menú de la semana siguiente con tus 4 tomas, recetas nuevas y lista de la compra. Ajusta según tus casillas de comida y tu peso.</p></div>
+        <div class="member"><b>Analista de negocio</b><span class="when">Día 1 · 6:30</span><p>Informe mensual: crecimiento, lista de interesados y si vamos bien para lanzar el programa.</p></div>
+      </div>
+    </section>
+    <section aria-labelledby="rep-h" style="display:flex;flex-direction:column;gap:10px">
+      <p class="label" id="rep-h">Informes</p>
+      <div class="reports" id="reports"><p class="empty">Aquí aparecerán los informes de tu equipo. El jefe de proyecto escribe cada mañana de lunes a sábado.</p></div>
+    </section>
+  </div>
+</div>
+
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

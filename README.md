@@ -1,0 +1,80 @@
+# Lastre
+
+Cuaderno de entrenamiento con lastre y comida para gente que trabaja de 8 a 16. Es una app web que se instala en el móvil.
+
+- **Hoy:** la sesión del día, el registro de series ("+20 × 5"), las cargas de la semana, el temporizador de descanso, las casillas de comida, el menú del día y el guion de contenido.
+- **Chat:** el asistente con IA (Gemini). Lee tus datos y cambia el menú, las recetas, las sesiones, las cargas, la ficha y las tareas. Se le puede hablar por voz con el micrófono del navegador.
+- **Ruta:** las 12 semanas de la fase 1 con tareas y métricas.
+- **Equipo:** los informes de los agentes automáticos.
+- **Cocina:** la lista de la compra con casillas y el recetario.
+- **Yo:** gráficas de progreso, la ficha y las fotos privadas.
+
+## Cómo está hecha
+
+| Pieza | Servicio | Coste |
+|---|---|---|
+| Web y funciones del servidor (`api/`) | Vercel | Plan Hobby gratuito (uso personal) |
+| Login, base de datos, tiempo real y fotos | Supabase | Plan gratuito |
+| IA del asistente y de los agentes | API de Gemini (Google AI Studio) | Nivel gratuito |
+| Voz | El propio navegador (Web Speech API) | Gratis |
+
+Cada usuario tiene sus datos en la tabla `docs`, con seguridad a nivel de fila: nadie ve los datos de otro. Las fotos van en una carpeta privada por usuario.
+
+## Puesta en marcha (unos 15 minutos)
+
+### 1. Supabase
+1. Crea un proyecto en https://supabase.com (región: Europa).
+2. Ve a **SQL Editor**, pega el contenido de `supabase/schema.sql` y pulsa **Run**.
+3. En **Project Settings → API** copia la **Project URL**, la clave **anon public** y la clave **service_role**. Esta última es secreta: no la compartas.
+4. Opcional, para entrar sin confirmar el email: **Authentication → Sign In / Providers → Email** y desactiva **Confirm email**.
+
+### 2. Gemini
+1. Entra en https://aistudio.google.com y pulsa **Get API key → Create API key**.
+2. En el nivel gratuito, Google puede usar lo que envías para mejorar sus productos. Para una app que vas a vender, activa la facturación en Google Cloud: así ese uso deja de aplicarse y los límites suben.
+
+### 3. Vercel
+1. En https://vercel.com, pulsa **Add New → Project** e importa este repositorio. Vercel detecta Vite solo.
+2. En **Environment Variables** añade:
+   - `VITE_SUPABASE_URL`: la Project URL
+   - `VITE_SUPABASE_ANON_KEY`: la clave anon public
+   - `SUPABASE_SERVICE_ROLE_KEY`: la clave service_role
+   - `GEMINI_API_KEY`: la clave de Gemini
+   - `CRON_SECRET`: una frase larga que te inventes
+3. Pulsa **Deploy**.
+
+### 4. En el móvil
+Abre la dirección que te da Vercel, crea tu cuenta y:
+- **iPhone (Safari):** Compartir → **Añadir a pantalla de inicio**.
+- **Android (Chrome):** menú ⋮ → **Instalar aplicación**.
+
+## Agentes automáticos
+Vercel llama a `/api/cron` una vez al día, hacia las 6:30 en hora peninsular (5:30 UTC). El plan gratuito puede retrasarlo hasta una hora.
+
+| Cuándo | Agente | Qué escribe |
+|---|---|---|
+| Lunes a sábado | Jefe de proyecto | Resumen del día |
+| Lunes | Analista de rendimiento | Informe y cargas de la semana (salen en Hoy) |
+| Lunes | Productor de contenido | Guiones de la semana (salen en Hoy) |
+| Sábado | Planificador de comidas | Menú, recetas nuevas y lista de la compra |
+| Día 1 del mes | Analista de negocio | Informe mensual |
+
+Para lanzar uno a mano y probarlo:
+
+```bash
+curl -H "Authorization: Bearer TU_CRON_SECRET" "https://TU-APP.vercel.app/api/cron?agente=director"
+```
+
+Los agentes solo trabajan para las cuentas que han guardado su ficha en la pestaña **Yo**.
+
+## Desarrollo en local
+```bash
+npm install
+cp .env.example .env.local   # y rellénalo
+npx vercel dev               # web + funciones de api/
+```
+
+## Antes de vender la app
+- El plan Hobby de Vercel es solo para uso personal y no comercial. Para vender, pasa a Vercel Pro.
+- Activa la facturación de Gemini (ver el paso 2).
+- Revisa los textos con un abogado o con el COLEF de tu comunidad. En Navarra, "entrenador personal" y "preparador físico" están reservados a titulados (Ley Foral 18/2019). La app acompaña al usuario con su propio plan; no lo entrena.
+- Añade aviso legal, política de privacidad y condiciones de uso. Hay datos de salud (peso y fotos), y el RGPD los trata como datos sensibles.
