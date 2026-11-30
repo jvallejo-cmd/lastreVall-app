@@ -33,15 +33,17 @@ export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Método no permitido" });
 
   const desde = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
-  const [usuarios, uso, registros, invites, opiniones] = await Promise.all([
+  const [usuarios, uso, registros, invites, opiniones, fichas] = await Promise.all([
     sb.auth.admin.listUsers({ perPage: 200 }),
     sb.from("uso_ia").select("user_id,dia,origen,llamadas,tokens_in,tokens_out").gte("dia", desde),
     sb.from("docs").select("user_id,path").like("path", "log/%").gte("path", "log/" + desde),
     sb.from("invites").select("code,nota,max_usos,usos,activa,creada").order("creada", { ascending: false }).limit(100),
     sb.from("feedback").select("user_id,texto,creado").order("creado", { ascending: false }).limit(50),
+    sb.from("docs").select("user_id,data").eq("path", "perfil/inicio"),
   ]);
-  for (const r of [usuarios, uso, registros, invites, opiniones]) if (r.error) return res.status(500).json({ error: r.error.message });
+  for (const r of [usuarios, uso, registros, invites, opiniones, fichas]) if (r.error) return res.status(500).json({ error: r.error.message });
 
+  const conPlan = new Set(fichas.data.filter((f) => f.data && f.data.entrevistaHecha).map((f) => f.user_id));
   const email = Object.fromEntries(usuarios.data.users.map((u) => [u.id, u.email]));
   const filas = usuarios.data.users.map((u) => {
     const mio = uso.data.filter((x) => x.user_id === u.id);
@@ -52,6 +54,7 @@ export default async function handler(req, res) {
       alta: u.created_at,
       ultimoAcceso: u.last_sign_in_at,
       invitacion: u.user_metadata?.invite || null,
+      entrevistaHecha: conPlan.has(u.id),
       diasConRegistro: registros.data.filter((x) => x.user_id === u.id).length,
       mensajesChat: chat.reduce((s, x) => s + x.llamadas, 0),
       llamadasAgentes: mio.filter((x) => x.origen !== "chat").reduce((s, x) => s + x.llamadas, 0),

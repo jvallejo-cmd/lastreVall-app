@@ -29,13 +29,13 @@ export async function startBeta({ supabase, getToken, tienePerfil }) {
 function bienvenida() {
   const hoy = $("v-hoy");
   if (!hoy) return;
-  const c = el("section", { class: "card", style: "border-color:var(--accent)" },
+  const empezar = el("button", { class: "btn", type: "button", text: "Crear mi plan" });
+  empezar.addEventListener("click", () => { if (window.lastreEmpezarEntrevista) window.lastreEmpezarEntrevista(); else location.hash = "chat"; });
+  const c = el("section", { class: "card", style: "border-color:var(--accent)", "data-bienvenida": "1" },
     el("div", null, el("p", { class: "label", text: "Fase de prueba" }), el("h2", { text: "Bienvenido a Lastre" })),
-    el("ol", { style: "margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px" },
-      el("li", null, "Rellena tu ficha en la pestaña ", el("b", { text: "Yo" }), ": peso, tests de fuerza, lesiones y cómo comes."),
-      el("li", null, "Pide al ", el("b", { text: "Chat" }), " que adapte la semana a tus días, tu gimnasio y tu deporte. Por ejemplo: «no juego al fútbol, entreno lunes, miércoles y viernes»."),
-      el("li", null, "Apunta tus series cada día en ", el("b", { text: "Hoy" }), ". Con eso el equipo te propone cargas y menú cada semana.")),
-    el("p", { class: "note", text: "Es una herramienta para acompañarte con tu propio plan, no un entrenador ni un nutricionista. Si tienes dolor, lesión o alguna condición médica, consulta a un profesional." }));
+    el("p", { text: "Antes de empezar, el asistente te hace unas preguntas: tu objetivo, tu salud, tu experiencia, qué días puedes entrenar, dónde entrenas y qué te gusta comer. Con eso te crea tu plan de entreno y tu menú. Son unos 10 minutos." }),
+    el("p", { class: "note", text: "Lo que ves debajo es un plan de ejemplo; se cambia por el tuyo al terminar la entrevista. Lastre es una herramienta que te acompaña, no un entrenador ni un nutricionista: si tienes dolor, una lesión o alguna condición médica, consulta a un profesional." }),
+    el("div", { class: "actions-row", style: "justify-content:flex-start" }, empezar));
   hoy.prepend(c);
 }
 
@@ -78,10 +78,11 @@ function panelAdmin(datos, getToken) {
 
   // Tabla por persona
   const tabla = el("table", { style: "width:100%;border-collapse:collapse;font-size:.85rem" },
-    el("thead", null, el("tr", null, ...["Persona", "Alta", "Días con registro", "Mensajes", "Agentes", "Coste IA"].map((h) => el("th", { style: "text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600", text: h })))),
+    el("thead", null, el("tr", null, ...["Persona", "Alta", "Plan", "Días con registro", "Mensajes", "Agentes", "Coste IA"].map((h) => el("th", { style: "text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600", text: h })))),
     el("tbody", null, ...datos.usuarios.map((u) => el("tr", null,
       el("td", { style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: u.email }),
       el("td", { class: "num", style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: fechaCorta(u.alta) }),
+      el("td", { style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: u.entrevistaHecha ? "Hecho" : "Pendiente" }),
       el("td", { class: "num", style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: u.diasConRegistro + " de 30" }),
       el("td", { class: "num", style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: String(u.mensajesChat) }),
       el("td", { class: "num", style: "padding:6px 8px;border-bottom:1px solid var(--line)", text: String(u.llamadasAgentes) }),

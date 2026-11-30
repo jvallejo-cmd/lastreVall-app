@@ -59,7 +59,7 @@ export function createSample(getToken) {
     const tools = Array.isArray(opts.tools) ? opts.tools : [];
     const decl = tools.map((t) => ({ name: t.name, description: t.description, parameters: limpiaSchema(t.inputSchema || { type: "object", properties: {} }) }));
     let texto = "";
-    for (let ronda = 0; ronda < 6; ronda++) {
+    for (let ronda = 0; ronda < 10; ronda++) {
       const res = await llamar(contents, decl.length ? decl : undefined, opts.signal);
       const cand = res.candidates && res.candidates[0];
       if (!cand || !cand.content) {

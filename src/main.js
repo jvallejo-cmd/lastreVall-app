@@ -53,7 +53,7 @@ if (!URL_ || !ANON) {
       inicio: perfil.inicio,
       onSignOut: async () => { await supabase.auth.signOut(); location.reload(); },
     });
-    startBeta({ supabase, db, getToken, tienePerfil: Boolean(db.peek("perfil/inicio")) });
+    startBeta({ supabase, db, getToken, tienePerfil: Boolean((db.peek("perfil/inicio") || {}).entrevistaHecha) });
   }
 
   function mostrarLogin() {
