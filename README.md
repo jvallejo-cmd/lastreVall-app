@@ -40,12 +40,24 @@ Cada usuario tiene sus datos en la tabla `docs`, con seguridad a nivel de fila: 
    - `SUPABASE_SERVICE_ROLE_KEY`: la clave service_role
    - `GEMINI_API_KEY`: la clave de Gemini
    - `CRON_SECRET`: una frase larga que te inventes
+   - `ADMIN_EMAILS`: tu email (el administrador; si son varios, separados por comas)
+   - Opcional: `LIMITE_CHAT_DIARIO` (mensajes al chat por persona y día; 60 por defecto)
 3. Pulsa **Deploy**.
 
 ### 4. En el móvil
 Abre la dirección que te da Vercel, crea tu cuenta y:
 - **iPhone (Safari):** Compartir → **Añadir a pantalla de inicio**.
 - **Android (Chrome):** menú ⋮ → **Instalar aplicación**.
+
+## Fase de prueba con amigos
+
+- **Solo se entra con invitación.** Para crear cuenta hace falta un código. El primero, `FUNDADOR`, es para tu propia cuenta y lo crea el archivo `supabase/schema.sql`.
+- **Para invitar a alguien:** pestaña **Yo → Fase de prueba → Invitar a un amigo**. Pones para quién es y la app te da el código junto con un mensaje listo para mandar por WhatsApp. Cada código sirve para una sola cuenta.
+- **El gasto en IA** se apunta por persona y día (tabla `uso_ia`): mensajes al chat, llamadas de los agentes y tokens. En el panel ves el coste aproximado de cada amigo en los últimos 30 días.
+- **El límite diario** del chat es de 60 mensajes por persona, para que nadie se dispare. Se cambia con `LIMITE_CHAT_DIARIO`.
+- **Opiniones:** todos tienen en **Yo** un cuadro "¿Qué mejorarías?". Las lees en tu panel.
+- **Lo que ve cada uno:** tus amigos ven Hoy, Chat, Equipo (rendimiento, comidas y resumen diario), Cocina y Yo. La Ruta y los agentes de contenido y negocio solo los ven los administradores, porque son de tu proyecto de creador.
+- **Precio de la IA:** el coste se calcula con 0,30 $ por millón de tokens de entrada y 2,50 $ por millón de salida. Si Google cambia los precios, ajústalo con `PRECIO_ENTRADA_M` y `PRECIO_SALIDA_M`.
 
 ## Agentes automáticos
 Vercel llama a `/api/cron` una vez al día, hacia las 6:30 en hora peninsular (5:30 UTC). El plan gratuito puede retrasarlo hasta una hora.

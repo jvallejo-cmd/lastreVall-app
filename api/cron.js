@@ -6,7 +6,9 @@
 // Para probarlo a mano: /api/cron?agente=director (con la cabecera Authorization: Bearer CRON_SECRET).
 import { createClient } from "@supabase/supabase-js";
 import { PLAN, RUTA, RECETAS, TOMAS } from "../src/data.js";
-import { geminiJson } from "./_gemini.js";
+import { geminiJson as geminiJsonBase } from "./_gemini.js";
+import { registrarUso } from "./_uso.js";
+import { esAdmin } from "./_admin.js";
 
 const sb = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -48,7 +50,7 @@ function planVigente(docs) {
 }
 const nombresEjercicios = (docs) => new Set(Object.values(planVigente(docs)).flatMap((s) => s.ejercicios.map((e) => e.replace(/ \(.*$/, ""))));
 
-function contexto(docs, hoy) {
+function contexto(docs, hoy, creador = false) {
   const perfil = docs["perfil/inicio"] || {};
   const inicio = perfil.inicio || INICIO_DEF;
   const semana = Math.floor((new Date(hoy.iso) - new Date(inicio)) / (7 * 864e5)) + 1;
@@ -60,8 +62,8 @@ function contexto(docs, hoy) {
     hoy: hoy.iso, diaSemana: DIAS[hoy.dow], inicioProyecto: inicio, semanaProyecto: semana,
     ficha: perfil, planVigente: planVigente(docs), registrosUltimos21Dias: logs,
     cargasSemana: docs["cargas/semana"] || null, menuSemana: docs["menu/semana"] || null, contenidoSemana: docs["contenido/semana"] || null,
-    rutaSemanaActual: { titulo: w.t, objetivo: w.obj, tareas: w.x.map(([id, t]) => ({ id, tarea: t, hecha: !!ruta[id] })) },
-    metricas: Object.fromEntries(Object.keys(docs).filter((p) => p.startsWith("metricas/")).map((p) => [p.slice(9), docs[p]])),
+    rutaSemanaActual: creador ? { titulo: w.t, objetivo: w.obj, tareas: w.x.map(([id, t]) => ({ id, tarea: t, hecha: !!ruta[id] })) } : null,
+    metricas: creador ? Object.fromEntries(Object.keys(docs).filter((p) => p.startsWith("metricas/")).map((p) => [p.slice(9), docs[p]])) : null,
     recetario: RECETAS.concat(recetasExtra).map((r) => ({ toma: r.toma, nombre: r.nombre, kcal: r.kcal, prot: r.prot, rac: r.rac })),
   };
 }
@@ -79,22 +81,26 @@ const informe = (uid, hoy, agente, r) => escribir(uid, "informes/" + hoy.iso + "
   puntos: strs(r.puntos, 8, 1200), tareas: strs(r.tareas, 8, 600), creado: new Date().toISOString(),
 });
 
+// Cada llamada de un agente se apunta en el uso de IA de ese usuario.
+const geminiJsonDe = (uid, agente) => (prompt) => geminiJsonBase(prompt, (data) => registrarUso(uid, "agente:" + agente, data));
+
 const AGENTES = {
-  async director(uid, docs, hoy) {
+  async director(uid, docs, hoy, creador) {
+    const geminiJson = geminiJsonDe(uid, "director");
     const r = await geminiJson(`Eres el JEFE DE PROYECTO del usuario. Escribe su resumen de HOY (${DIAS[hoy.dow]}):
 - La sesión de hoy (planVigente) y la carga que toca en sus ejercicios principales (cargasSemana) o, si no hay, su última marca del registro.
 - Si contenidoSemana tiene algo para hoy (clave = día de la semana, 0 = domingo), qué grabar o publicar, en una línea.
 - El menú de hoy si existe (menuSemana.dias), en una línea.
-- La tarea de la ruta que toca hoy (reparte las pendientes de la semana entre los días que quedan).
-- Si es lunes: el plan de la semana (título y objetivo de la ruta).
+- Si rutaSemanaActual no es null: la tarea de la ruta que toca hoy (reparte las pendientes de la semana entre los días que quedan) y, si es lunes, el plan de la semana. Si es null, no hables de ruta ni de contenido.
 - Si ayer había sesión y no está registrada como hecha, recuérdalo.
 ${REGLAS}
 Responde SOLO con el JSON del informe.
-DATOS: ${JSON.stringify(contexto(docs, hoy))}`);
+DATOS: ${JSON.stringify(contexto(docs, hoy, creador))}`);
     await informe(uid, hoy, "director", r);
   },
 
   async rendimiento(uid, docs, hoy) {
+    const geminiJson = geminiJsonDe(uid, "rendimiento");
     const r = await geminiJson(`Eres el ANALISTA DE RENDIMIENTO. Hoy es lunes: analiza la semana pasada (lunes a sábado) y fija las cargas de ESTA semana.
 - Constancia (sesiones hechas de 6), marcas con lastre (+kg × reps) y básicos frente a la semana anterior y a los 5RM de la ficha, media de peso (ritmo buscado: -0,2 a -0,5 % por semana).
 - Doble progresión: si completó la parte alta del rango en todas las series, +1,25-2,5 kg de lastre o +2,5 kg en barra o máquina.
@@ -111,6 +117,7 @@ DATOS: ${JSON.stringify(contexto(docs, hoy))}`);
   },
 
   async contenido(uid, docs, hoy) {
+    const geminiJson = geminiJsonDe(uid, "contenido");
     const r = await geminiJson(`Eres el PRODUCTOR DE CONTENIDO. Su marca: "Fuerza con lastre para gente que trabaja de 8 a 16". Publica 3 veces por semana (lunes: resumen de la semana anterior en números; miércoles: vídeo corto de técnica o del día a día; domingo: carrusel "semana X de 12"), más el top set del martes. Escribe el contenido de ESTA semana, alineado con las tareas de la ruta y con sus datos reales. Siempre en primera persona ("así lo hago yo"); nunca "te entreno", "coaching" ni "plan a tu medida". El fútbol no sale en el contenido.
 ${REGLAS}
 Responde SOLO con JSON: el formato del informe (en "puntos", los guiones) más "dias": {"<0-6, 1 = lunes>": {"titulo": string, "guion": "máx. 700 caracteres: formato, gancho de 2 segundos, qué grabar y en qué ejercicio, texto en pantalla y descripción que acabe en 'comenta LASTRE y te aviso'"}} solo para los días en que haya que grabar o publicar.
@@ -122,6 +129,7 @@ DATOS: ${JSON.stringify(contexto(docs, hoy))}`);
   },
 
   async comidas(uid, docs, hoy) {
+    const geminiJson = geminiJsonDe(uid, "comidas");
     const lunes = addDays(hoy.iso, 2);
     const r = await geminiJson(`Eres el PLANIFICADOR DE COMIDAS. Prepara la semana que empieza el lunes ${lunes}.
 - 4 tomas de unos 40 g de proteína con estas etiquetas exactas: ${TOMAS.join(" | ")}. Más hidratos los días de pierna y de fútbol.
@@ -150,6 +158,7 @@ DATOS: ${JSON.stringify(contexto(docs, hoy))}`);
   },
 
   async negocio(uid, docs, hoy) {
+    const geminiJson = geminiJsonDe(uid, "negocio");
     const r = await geminiJson(`Eres el ANALISTA DE NEGOCIO. Su fase 1 dura 12 semanas: objetivos de 36 publicaciones, 500-1.000 seguidores del nicho, 50 interesados en su programa y su reto de dominadas lastradas. Al final venderá "Mis 12 semanas de lastre" (el plan que ha seguido él), la app y, más adelante, patrocinios y afiliación. Escribe el informe mensual: ritmo frente a los objetivos con las métricas, tareas de la ruta hechas y pendientes, una recomendación concreta, y si la venta está a menos de 6 semanas, recuerda hacer una consulta legal breve sobre el formato de venta. Si faltan métricas, pídele que las apunte cada domingo en Ruta.
 ${REGLAS}
 Responde SOLO con el JSON del informe.
@@ -170,6 +179,7 @@ export default async function handler(req, res) {
     if (hoy.dow === 1) fase1.push("rendimiento", "contenido");
     if (hoy.dow === 6) fase1.push("comidas");
     if (hoy.dia === 1) fase1.push("negocio");
+    // contenido y negocio son solo para los administradores (tu proyecto de creador)
     if (hoy.dow !== 0) fase2.push("director");
     tocan = [fase1, fase2];
   }
@@ -178,9 +188,11 @@ export default async function handler(req, res) {
   const resultado = {};
   await Promise.all(perfiles.map(async ({ user_id: uid }) => {
     resultado[uid] = {};
+    const { data: u } = await sb.auth.admin.getUserById(uid);
+    const creador = esAdmin(u && u.user && u.user.email);
     for (const fase of tocan) {
       const docs = await cargarDocs(uid);
-      await Promise.all(fase.filter((a) => AGENTES[a]).map((a) => AGENTES[a](uid, docs, hoy)
+      await Promise.all(fase.filter((a) => AGENTES[a] && (creador || !["contenido", "negocio"].includes(a))).map((a) => AGENTES[a](uid, docs, hoy, creador)
         .then(() => { resultado[uid][a] = "ok"; })
         .catch((e) => { resultado[uid][a] = "error: " + e.message; })));
     }

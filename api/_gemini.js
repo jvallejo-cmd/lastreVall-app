@@ -15,11 +15,13 @@ export async function gemini(body) {
 }
 
 // Pide a Gemini una respuesta en JSON y la devuelve ya convertida.
-export async function geminiJson(prompt) {
+// alUsar(data) recibe la respuesta completa, para registrar los tokens gastados.
+export async function geminiJson(prompt, alUsar) {
   const data = await gemini({
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", temperature: 0.5 },
   });
+  if (alUsar) await alUsar(data);
   const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => p.text && !p.thought).map((p) => p.text).join("");
   return JSON.parse(text);
 }

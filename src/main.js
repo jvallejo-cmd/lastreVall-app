@@ -4,6 +4,7 @@ import { createDb } from "./db.js";
 import { createSample } from "./ai.js";
 import { createDictation, createTts } from "./voice.js";
 import { startApp } from "./app.js";
+import { startBeta } from "./beta.js";
 
 const $ = (id) => document.getElementById(id);
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
@@ -52,12 +53,14 @@ if (!URL_ || !ANON) {
       inicio: perfil.inicio,
       onSignOut: async () => { await supabase.auth.signOut(); location.reload(); },
     });
+    startBeta({ supabase, db, getToken, tienePerfil: Boolean(db.peek("perfil/inicio")) });
   }
 
   function mostrarLogin() {
     $("loading").hidden = true; $("auth").hidden = false;
     const st = $("a-status");
     const datos = () => ({ email: $("a-email").value.trim(), password: $("a-pass").value });
+    const invite = () => $("a-invite").value.trim().toUpperCase();
     $("a-login").onclick = async () => {
       st.className = "status"; st.textContent = "Entrando…";
       const { data, error } = await supabase.auth.signInWithPassword(datos());
@@ -67,9 +70,15 @@ if (!URL_ || !ANON) {
     $("a-signup").onclick = async () => {
       const d = datos();
       if (!d.email || d.password.length < 8) { st.textContent = "Pon tu email y una contraseña de 8 caracteres o más."; return; }
+      if (!invite()) { st.textContent = "Pon tu código de invitación. Si no tienes, pídeselo a quien te ha invitado."; return; }
       st.className = "status"; st.textContent = "Creando la cuenta…";
-      const { data, error } = await supabase.auth.signUp(d);
-      if (error) { st.textContent = "No se pudo crear la cuenta: " + error.message; return; }
+      const { data, error } = await supabase.auth.signUp({ ...d, options: { data: { invite: invite() } } });
+      if (error) {
+        st.textContent = /database error|invitaci/i.test(error.message)
+          ? "Ese código de invitación no vale o ya se ha usado. Pide otro a quien te ha invitado."
+          : "No se pudo crear la cuenta: " + error.message;
+        return;
+      }
       if (data.session) arrancar(data.session);
       else { st.className = "status ok"; st.textContent = "Cuenta creada. Revisa tu email para confirmarla y después pulsa Entrar."; }
     };

@@ -25,6 +25,8 @@
       <h2 id="auth-h">Entra en tu cuenta</h2>
       <div class="field" style="width:auto"><label for="a-email">Email</label><input type="text" id="a-email" inputmode="email" autocomplete="email"></div>
       <div class="field" style="width:auto"><label for="a-pass">Contraseña</label><input type="password" id="a-pass" autocomplete="current-password"></div>
+      <div class="field" style="width:auto"><label for="a-invite">Código de invitación (solo para crear cuenta)</label><input type="text" id="a-invite" autocomplete="off" autocapitalize="characters" placeholder="LASTRE-XXXXXX"></div>
+      <p class="note">Lastre está en fase de prueba: para crear cuenta necesitas un código de invitación.</p>
       <div class="actions-row">
         <button class="btn-ghost" id="a-signup" type="button">Crear cuenta</button>
         <button class="btn" id="a-login" type="button">Entrar</button>
@@ -263,6 +265,7 @@
       </div>
       <div id="fot-grid" style="display:flex;flex-direction:column;gap:14px"></div>
     </section>
+    <div id="beta" style="display:flex;flex-direction:column;gap:24px"></div>
     <button class="btn-ghost" id="salir" type="button" style="align-self:center">Cerrar sesión</button>
   </div>
 

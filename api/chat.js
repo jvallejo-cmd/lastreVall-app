@@ -1,6 +1,10 @@
 // POST /api/chat — pasarela entre el asistente de la app y Gemini.
 // Solo responde a usuarios con sesión válida de Supabase, para que nadie más gaste tu clave.
 import { gemini } from "./_gemini.js";
+import { llamadasHoy, registrarUso } from "./_uso.js";
+
+// Límite de mensajes al chat por persona y día (fase de prueba). Se cambia en Vercel.
+const LIMITE_DIARIO = Number(process.env.LIMITE_CHAT_DIARIO || 60);
 
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
 const ANON = process.env.VITE_SUPABASE_ANON_KEY;
@@ -21,6 +25,7 @@ export default async function handler(req, res) {
   if (!u.ok) return res.status(401).json({ error: "Sesión no válida" });
   const user = await u.json();
   if (!permitido(user.id)) return res.status(429).json({ error: "Demasiadas peticiones" });
+  if ((await llamadasHoy(user.id)) >= LIMITE_DIARIO) return res.status(429).json({ error: "Has llegado al límite de mensajes de hoy. Mañana más." });
 
   const { contents, tools } = req.body || {};
   if (!Array.isArray(contents) || !contents.length || JSON.stringify(contents).length > 300000) return res.status(400).json({ error: "Petición no válida" });
@@ -30,6 +35,7 @@ export default async function handler(req, res) {
       ...(Array.isArray(tools) && tools.length ? { tools: [{ functionDeclarations: tools }] } : {}),
       generationConfig: { temperature: 0.6 },
     });
+    await registrarUso(user.id, "chat", data);
     res.status(200).json(data);
   } catch (e) {
     res.status(e.status === 429 ? 429 : 502).json({ error: e.message });
